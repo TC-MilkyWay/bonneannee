@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bonnes Fêtes — Better Call James</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700;900&family=Pacifico&display=swap" rel="stylesheet" />
+
+  <style>
+    /* Polices rétro inspirées de l'affiche Better Call James */
+    .font-poster { font-family: 'Bebas Neue', 'Inter', sans-serif; }
+    .font-script { font-family: 'Pacifico', cursive; }
+
+    /* Palette & fond de minuit */
+    :root {
+      --cream: #f7f4dc;
+      --red-badge: #e62e25;
+      --navy: #070b1a;
+      --gold: #f5c451;
+      --drunk-intensity: 0; /* 0.0 -> 1.5+ */
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: radial-gradient(circle at 50% 15%, #162147 0%, #090e21 55%, #040611 100%);
+      color: var(--cream);
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Canvas plein écran pour feux d'artifice et confettis */
+    #fx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    /* Couche des verres qui s'accumulent autour de l'affiche */
+    #glasses-layer {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 20;
+      overflow: hidden;
+    }
+
+    /* Conteneur principal soumis aux effets progressifs d'ivresse */
+    #drunk-stage {
+      position: relative;
+      z-index: 15;
+      transform-origin: center center;
+      transition: filter 0.35s ease;
+    }
+
+    /* Animations progressives d'ivresse (activées via classes & CSS variables) */
+    @keyframes drunkWobble {
+      0%   { transform: rotate(calc(var(--tilt-base, 0deg) - var(--wobble, 0deg))) translate(0px, 0px) scale(1); }
+      25%  { transform: rotate(calc(var(--tilt-base, 0deg) + var(--wobble, 0deg))) translate(calc(var(--shake, 0px) * 0.6), calc(var(--shake, 0px) * -0.4)) scale(calc(1 + var(--pulse, 0))); }
+      50%  { transform: rotate(calc(var(--tilt-base, 0deg) - var(--wobble, 0deg) * 0.8)) translate(calc(var(--shake, 0px) * -0.8), calc(var(--shake, 0px) * 0.5)) scale(calc(1 - var(--pulse, 0) * 0.5)); }
+      75%  { transform: rotate(calc(var(--tilt-base, 0deg) + var(--wobble, 0deg) * 1.1)) translate(calc(var(--shake, 0px) * 0.5), calc(var(--shake, 0px) * 0.7)) scale(calc(1 + var(--pulse, 0))); }
+      100% { transform: rotate(calc(var(--tilt-base, 0deg) - var(--wobble, 0deg))) translate(0px, 0px) scale(1); }
+    }
+
+    .drunk-animated {
+      animation: drunkWobble var(--wobble-speed, 3.2s) ease-in-out infinite;
+    }
+
+    /* Double vision / aberration chromatique sur le titre et le badge */
+    .double-vision-text {
+      text-shadow:
+        calc(var(--ghost, 0px) * -1) calc(var(--ghost, 0px) * 0.35) 0 rgba(230, 46, 37, 0.78),
+        var(--ghost, 0px) calc(var(--ghost, 0px) * -0.35) 0 rgba(56, 189, 248, 0.72),
+        0 6px 24px rgba(0, 0, 0, 0.65);
+    }
+
+    .double-vision-badge {
+      filter:
+        drop-shadow(calc(var(--ghost, 0px) * -1.2) 0 0 rgba(230, 46, 37, 0.65))
+        drop-shadow(calc(var(--ghost, 0px) * 1.2) 0 0 rgba(56, 189, 248, 0.6))
+        drop-shadow(0 16px 32px rgba(0, 0, 0, 0.55));
+    }
+
+    /* Texte "bourré" / bancal */
+    .slurred-banner {
+      display: inline-block;
+      transform: rotate(var(--slur-tilt, 0deg)) skewX(var(--slur-skew, 0deg));
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Verre spawné */
+    .spawned-glass {
+      position: absolute;
+      transform-origin: center bottom;
+      animation: glassPopIn 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) forwards,
+                 glassSway var(--sway-dur, 2.8s) ease-in-out 0.42s infinite alternate;
+      filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.45));
+    }
+
+    @keyframes glassPopIn {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.2) rotate(calc(var(--rot, 0deg) - 35deg));
+      }
+      100% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(var(--scale, 1)) rotate(var(--rot, 0deg));
+      }
+    }
+
+    @keyframes glassSway {
+      0%   { transform: translate(-50%, -50%) scale(var(--scale, 1)) rotate(calc(var(--rot, 0deg) - 8deg)); }
+      100% { transform: translate(-50%, -50%) scale(var(--scale, 1)) rotate(calc(var(--rot, 0deg) + 8deg)); }
+    }
+
+    /* Anneaux visuels "Tchin / Pop" sans son */
+    .clink-ring {
+      position: fixed;
+      border-radius: 9999px;
+      border: 2px solid rgba(245, 196, 81, 0.9);
+      box-shadow: 0 0 18px rgba(245, 196, 81, 0.45), inset 0 0 12px rgba(247, 244, 220, 0.35);
+      pointer-events: none;
+      z-index: 30;
+      transform: translate(-50%, -50%) scale(0.2);
+      animation: clinkExpand 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes clinkExpand {
+      0%   { opacity: 1; transform: translate(-50%, -50%) scale(0.2); }
+      100% { opacity: 0; transform: translate(-50%, -50%) scale(2.4); }
+    }
+
+    .clink-label {
+      position: fixed;
+      font-family: 'Bebas Neue', sans-serif;
+      letter-spacing: 0.08em;
+      color: #f7f4dc;
+      text-shadow: 0 2px 10px rgba(230, 46, 37, 0.9);
+      pointer-events: none;
+      z-index: 31;
+      transform: translate(-50%, -50%);
+      animation: clinkFloat 0.85s ease-out forwards;
+    }
+
+    @keyframes clinkFloat {
+      0%   { opacity: 1; transform: translate(-50%, -50%) scale(0.75) rotate(-6deg); }
+      100% { opacity: 0; transform: translate(-50%, -140%) scale(1.25) rotate(8deg); }
+    }
+
+    /* Yeux en spirale quand le niveau monte */
+    .dizzy-eye {
+      animation: spinSlow 2.6s linear infinite;
+      transform-origin: center;
+    }
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(360deg); }
+    }
+
+    /* Bordure rétro de l'affiche */
+    .poster-frame {
+      background: linear-gradient(165deg, #101938 0%, #0a1026 60%, #160c18 100%);
+      border: 3px solid rgba(247, 244, 220, 0.85);
+      box-shadow:
+        0 0 0 6px rgba(230, 46, 37, 0.25),
+        0 25px 70px rgba(0, 0, 0, 0.7),
+        inset 0 0 50px rgba(245, 196, 81, 0.08);
+    }
+
+    /* Bouton Tchin rétro */
+    .btn-tchin {
+      background: linear-gradient(180deg, #ff473d 0%, #d92219 100%);
+      color: #f7f4dc;
+      border: 2px solid #f7f4dc;
+      box-shadow: 0 6px 0 #8a110b, 0 14px 28px rgba(230, 46, 37, 0.45);
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    .btn-tchin:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #8a110b, 0 6px 14px rgba(230, 46, 37, 0.35);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center px-3 py-5 sm:px-6 sm:py-8">
+
+  <!-- Canvas feux d'artifice & confettis -->
+  <canvas id="fx-canvas"></canvas>
+
+  <!-- Couche des verres accumulés -->
+  <div id="glasses-layer" aria-hidden="true"></div>
+
+  <!-- Scène principale soumise aux effets progressifs d'ivresse -->
+  <main id="drunk-stage" class="w-full max-w-2xl flex flex-col items-center gap-4 sm:gap-5">
+
+    <!-- Affiche cliquable -->
+    <section
+      id="poster-card"
+      role="button"
+      tabindex="0"
+      aria-label="Cliquer sur l'affiche pour trinquer et ajouter des verres"
+      class="poster-frame relative w-full rounded-3xl p-5 sm:p-8 cursor-pointer overflow-hidden"
+    >
+      <!-- Coins décoratifs rétro -->
+      <div class="pointer-events-none absolute top-3 left-3 w-5 h-5 border-t-2 border-l-2 border-[#f5c451]/70 rounded-tl-md"></div>
+      <div class="pointer-events-none absolute top-3 right-3 w-5 h-5 border-t-2 border-r-2 border-[#f5c451]/70 rounded-tr-md"></div>
+      <div class="pointer-events-none absolute bottom-3 left-3 w-5 h-5 border-b-2 border-l-2 border-[#f5c451]/70 rounded-bl-md"></div>
+      <div class="pointer-events-none absolute bottom-3 right-3 w-5 h-5 border-b-2 border-r-2 border-[#f5c451]/70 rounded-br-md"></div>
+
+      <!-- Bandeau supérieur Réveillon -->
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3 text-xs sm:text-sm uppercase tracking-[0.22em] text-[#f5c451] font-bold">
+        <span>✦ Minuit • Réveillon ✦</span>
+        <span id="glasses-counter" class="px-3 py-1 rounded-full bg-[#f7f4dc]/10 border border-[#f7f4dc]/25 text-[#f7f4dc]">
+          0 verre
+        </span>
+      </div>
+
+      <!-- Titre principal de l'affiche -->
+      <header class="text-center mb-4 sm:mb-6">
+        <div class="slurred-banner">
+          <h1 class="double-vision-text font-poster text-4xl sm:text-6xl md:text-7xl leading-none tracking-wider text-[#f7f4dc]">
+            BONNES FÊTES À TOUTE L'ÉQUIPE !
+          </h1>
+        </div>
+        <p id="sub-greeting" class="mt-2 text-sm sm:text-base text-[#f7f4dc]/80 font-medium">
+          Cliquez n'importe où sur l'affiche pour lever le verre… et voir jusqu'où ça va.
+        </p>
+      </header>
+
+      <!-- Badge SVG circulaire "BETTER CALL James" (rouge & crème, personnage pointant) -->
+      <div class="relative mx-auto w-56 h-56 sm:w-72 sm:h-72 flex items-center justify-center double-vision-badge">
+        <svg viewBox="0 0 400 400" class="w-full h-full overflow-visible" aria-label="Logo Better Call James">
+          <defs>
+            <!-- Chemin circulaire pour le texte supérieur -->
+            <path id="topArc" d="M 52,215 A 148,148 0 1,1 348,215" />
+            <!-- Clip circulaire du badge -->
+            <clipPath id="badgeClip">
+              <circle cx="200" cy="195" r="176" />
+            </clipPath>
+          </defs>
+
+          <!-- Fond crème arrondi façon sticker -->
+          <rect x="12" y="12" width="376" height="376" rx="58" fill="#f7f4dc" />
+
+          <g clip-path="url(#badgeClip)">
+            <!-- Cercle rouge principal -->
+            <circle cx="200" cy="195" r="168" fill="#e62e25" />
+            <!-- Anneau intérieur crème -->
+            <circle cx="200" cy="195" r="154" fill="none" stroke="#f7f4dc" stroke-width="6" />
+            <!-- Cercle intérieur crème pour le portrait -->
+            <circle cx="200" cy="204" r="112" fill="#f7f4dc" />
+
+            <!-- Texte courbé BETTER CALL -->
+            <text fill="#f7f4dc" font-family="Bebas Neue, Inter, sans-serif" font-size="45" font-weight="900" letter-spacing="8">
+              <textPath href="#topArc" startOffset="50%" text-anchor="middle">
+                BETTER CALL
+              </textPath>
+            </text>
+
+            <!-- Silhouette stylisée du personnage pointant du doigt (inspiré de l'image) -->
+            <g fill="#e62e25">
+              <!-- Épaules / costume -->
+              <path d="M 88,350 C 98,288 134,264 176,252 L 238,252 C 276,266 306,294 316,350 Z" />
+              <!-- Revers / cravate -->
+              <polygon points="185,252 215,252 206,336 194,336" fill="#f7f4dc" />
+              <polygon points="196,264 204,264 209,328 200,342 191,328" fill="#e62e25" />
+              <!-- Tête -->
+              <path d="M 168,142 C 174,108 228,105 248,136 C 260,155 256,192 243,216 C 232,235 214,244 198,244 C 178,244 163,225 160,196 Z" />
+              <!-- Mèche / front dégarni -->
+              <path d="M 173,146 C 185,122 222,121 241,142 C 233,134 214,132 197,138 C 186,142 178,148 173,146 Z" fill="#f7f4dc" />
+              <!-- Bras & main pointant vers l'avant -->
+              <path d="M 112,315 C 110,272 122,238 145,222 L 172,226 C 178,248 174,280 162,318 Z" />
+              <path d="M 142,216 C 148,196 164,186 184,187 L 222,190 C 231,191 235,202 228,208 L 198,212 L 214,218 C 218,225 212,233 203,233 L 196,233 C 201,240 196,247 187,247 L 154,245 Z" fill="#f7f4dc" stroke="#e62e25" stroke-width="5" stroke-linejoin="round" />
+            </g>
+
+            <!-- Yeux / expression qui devient "dizzy" à partir de 50% -->
+            <g id="dizzy-overlay" opacity="0" class="transition-opacity duration-300">
+              <circle cx="195" cy="176" r="10" fill="#f7f4dc" stroke="#e62e25" stroke-width="2.5" />
+              <circle cx="224" cy="177" r="10" fill="#f7f4dc" stroke="#e62e25" stroke-width="2.5" />
+              <g class="dizzy-eye" style="transform-origin: 195px 176px;">
+                <path d="M 195,176 m -6,0 a 6,6 0 1,0 12,0 a 4,4 0 1,0 -8,0" fill="none" stroke="#e62e25" stroke-width="2" />
+              </g>
+              <g class="dizzy-eye" style="transform-origin: 224px 177px;">
+                <path d="M 224,177 m -6,0 a 6,6 0 1,0 12,0 a 4,4 0 1,0 -8,0" fill="none" stroke="#e62e25" stroke-width="2" />
+              </g>
+            </g>
+          </g>
+
+          <!-- Signature script "James" en bas (avec contour crème épais) -->
+          <text
+            x="205"
+            y="356"
+            text-anchor="middle"
+            class="font-script"
+            font-size="94"
+            fill="#e62e25"
+            stroke="#f7f4dc"
+            stroke-width="16"
+            paint-order="stroke fill"
+            transform="rotate(-5 205 356)"
+          >
+            James
+          </text>
+        </svg>
+      </div>
+
+      <!-- Pied de l'affiche : message dynamique d'état -->
+      <div class="mt-4 text-center">
+        <p id="stage-quote" class="text-xs sm:text-sm uppercase tracking-[0.18em] text-[#f5c451] font-semibold">
+          « Un seul verre pour commencer, promis. »
+        </p>
+      </div>
+    </section>
+
+    <!-- Panneau de contrôle : Jauge d'ivresse + Boutons -->
+    <section class="w-full rounded-2xl bg-[#0b122b]/90 border border-[#f7f4dc]/20 p-4 sm:p-5 backdrop-blur-md shadow-2xl">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <div class="flex items-center gap-2">
+          <span class="text-xs uppercase tracking-widest text-[#f7f4dc]/70 font-semibold">Niveau d'ivresse</span>
+          <span id="stage-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+            Sobre
+          </span>
+        </div>
+        <span id="drunk-percent" class="font-poster text-2xl tracking-wider text-[#f5c451]">0%</span>
+      </div>
+
+      <!-- Barre de progression -->
+      <div class="w-full h-3.5 rounded-full bg-white/10 overflow-hidden border border-white/10 mb-4">
+        <div
+          id="drunk-bar"
+          class="h-full w-0 rounded-full transition-all duration-300 bg-gradient-to-r from-emerald-400 via-[#f5c451] to-[#e62e25]"
+        ></div>
+      </div>
+
+      <!-- Boutons d'action -->
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+        <button
+          id="btn-tchin"
+          type="button"
+          class="btn-tchin flex-1 py-3.5 px-6 rounded-xl font-poster text-2xl sm:text-3xl tracking-wider cursor-pointer"
+        >
+          🥂 Tchin ! (+1 verre)
+        </button>
+
+        <button
+          id="btn-reset"
+          type="button"
+          class="py-3.5 px-5 rounded-xl font-semibold text-sm sm:text-base bg-[#f7f4dc]/10 hover:bg-[#f7f4dc]/20 text-[#f7f4dc] border border-[#f7f4dc]/30 transition cursor-pointer"
+        >
+          🧊 Dégriser / Reset
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      // --- ÉTAT DE L'APPLICATION ---
+      let glassesCount = 0;
+      const PERCENT_PER_GLASS = 6; // 17 verres => ~100%+, continue au-delà
+
+      const STAGES = [
+        {
+          min: 0,
+          label: 'Sobre',
+          colorClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30',
+          quote: '« Un seul verre pour commencer, promis. »'
+        },
+        {
+          min: 18,
+          label: 'Joyeux',
+          colorClass: 'bg-amber-400/20 text-amber-200 border-amber-300/40',
+          quote: '« Bonne année à toute la team, James approuve ! »'
+        },
+        {
+          min: 42,
+          label: 'Festif',
+          colorClass: 'bg-orange-500/25 text-orange-200 border-orange-400/40',
+          quote: '« Qui a lancé le karaoké ?! »'
+        },
+        {
+          min: 72,
+          label: 'En orbite',
+          colorClass: 'bg-rose-500/25 text-rose-200 border-rose-400/40',
+          quote: '« J’vois double… ou c’est deux James ? »'
+        },
+        {
+          min: 100,
+          label: 'Complètement bourré',
+          colorClass: 'bg-[#e62e25]/35 text-[#f7f4dc] border-[#f7f4dc]/60',
+          quote: '« BETTER CALL… euh… BONNE FÊTE L’ÉQUIPE *HIC* ! »'
+        }
+      ];
+
+      // --- ÉLÉMENTS DOM ---
+      const stage = document.getElementById('drunk-stage');
+      const posterCard = document.getElementById('poster-card');
+      const glassesLayer = document.getElementById('glasses-layer');
+      const glassesCounter = document.getElementById('glasses-counter');
+      const drunkPercentEl = document.getElementById('drunk-percent');
+      const drunkBarEl = document.getElementById('drunk-bar');
+      const stageBadgeEl = document.getElementById('stage-badge');
+      const stageQuoteEl = document.getElementById('stage-quote');
+      const dizzyOverlay = document.getElementById('dizzy-overlay');
+      const btnTchin = document.getElementById('btn-tchin');
+      const btnReset = document.getElementById('btn-reset');
+
+      // --- SVG DE VERRES (CHAMPAGNE & COCKTAIL) ---
+      function createGlassSVG(variant) {
+        if (variant % 2 === 0) {
+          // Flûte de champagne dorée
+          return `
+            <svg width="54" height="84" viewBox="0 0 54 84" fill="none">
+              <path d="M16 8 H38 L34 44 C33 51 30 55 27 56 C24 55 21 51 20 44 Z" fill="rgba(247,244,220,0.22)" stroke="#f7f4dc" stroke-width="2.2"/>
+              <path d="M18.5 22 H35.5 L33.5 43 C32.8 48 30 52 27 53 C24 52 21.2 48 20.5 43 Z" fill="url(#champGrad)"/>
+              <circle cx="24" cy="34" r="1.6" fill="#fff7cc"/>
+              <circle cx="30" cy="28" r="1.3" fill="#fff7cc"/>
+              <circle cx="27" cy="42" r="1.5" fill="#fff7cc"/>
+              <line x1="27" y1="56" x2="27" y2="76" stroke="#f7f4dc" stroke-width="2.2"/>
+              <ellipse cx="27" cy="77" rx="12" ry="3.2" fill="#f7f4dc" opacity="0.85"/>
+              <defs>
+                <linearGradient id="champGrad" x1="27" y1="22" x2="27" y2="53" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#fde68a"/>
+                  <stop offset="100%" stop-color="#d97706"/>
+                </linearGradient>
+              </defs>
+            </svg>
+          `;
+        }
+        // Verre cocktail / coupe rouge & or
+        return `
+          <svg width="64" height="76" viewBox="0 0 64 76" fill="none">
+            <path d="M10 14 H54 L34 44 V66 H46 V70 H18 V66 H30 V44 Z" fill="rgba(247,244,220,0.18)" stroke="#f7f4dc" stroke-width="2.2" stroke-linejoin="round"/>
+            <path d="M16 23 H48 L34 43 H30 Z" fill="#e62e25"/>
+            <circle cx="41" cy="17" r="7" fill="#f5c451" stroke="#f7f4dc" stroke-width="1.6"/>
+            <line x1="36" y1="12" x2="27" y2="33" stroke="#f7f4dc" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        `;
+      }
+
+      // --- EFFET VISUEL TCHIN (ANNEAU + MOT) ---
+      function spawnClinkFeedback(x, y) {
+        const ring = document.createElement('div');
+        ring.className = 'clink-ring';
+        ring.style.left = `${x}px`;
+        ring.style.top = `${y}px`;
+        ring.style.width = '56px';
+        ring.style.height = '56px';
+        document.body.appendChild(ring);
+        setTimeout(() => ring.remove(), 700);
+
+        const words = ['TCHIN !', 'SANTÉ !', 'HIC !', 'BOOM !', 'À LA VÔTRE !'];
+        const label = document.createElement('div');
+        label.className = 'clink-label text-xl sm:text-2xl';
+        label.textContent = words[glassesCount % words.length];
+        label.style.left = `${x}px`;
+        label.style.top = `${y - 12}px`;
+        document.body.appendChild(label);
+        setTimeout(() => label.remove(), 900);
+      }
+
+      // --- AJOUT D'UN VERRE ---
+      function addGlass(clientX, clientY) {
+        glassesCount += 1;
+
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+
+        // Position autour de l'affiche si déclenché par le bouton, sinon près du clic
+        let x = clientX;
+        let y = clientY;
+        if (typeof x !== 'number' || typeof y !== 'number') {
+          const edge = Math.floor(Math.random() * 4);
+          if (edge === 0) { x = Math.random() * vw; y = vh * (0.08 + Math.random() * 0.16); }
+          else if (edge === 1) { x = Math.random() * vw; y = vh * (0.76 + Math.random() * 0.16); }
+          else if (edge === 2) { x = vw * (0.06 + Math.random() * 0.18); y = Math.random() * vh; }
+          else { x = vw * (0.76 + Math.random() * 0.18); y = Math.random() * vh; }
+        }
+
+        const el = document.createElement('div');
+        el.className = 'spawned-glass';
+        const rot = (Math.random() * 56 - 28).toFixed(1);
+        const scale = (0.75 + Math.random() * 0.65).toFixed(2);
+        const swayDur = (2.1 + Math.random() * 2.2).toFixed(2);
+
+        el.style.left = `${x}px`;
+        el.style.top = `${y}px`;
+        el.style.setProperty('--rot', `${rot}deg`);
+        el.style.setProperty('--scale', scale);
+        el.style.setProperty('--sway-dur', `${swayDur}s`);
+        el.innerHTML = createGlassSVG(glassesCount);
+
+        glassesLayer.appendChild(el);
+
+        // Limite douce pour garder de bonnes perfs sur mobile
+        if (glassesLayer.children.length > 95) {
+          glassesLayer.removeChild(glassesLayer.firstElementChild);
+        }
+
+        spawnClinkFeedback(x, y);
+        burstConfetti(x, y, 16);
+        updateDrunkState();
+      }
+
+      // --- MISE À JOUR DE L'ÉTAT D'IVRESSE ---
+      function updateDrunkState() {
+        const rawPercent = glassesCount * PERCENT_PER_GLASS;
+        const barPercent = Math.min(100, rawPercent);
+        const intensity = Math.min(1.6, rawPercent / 100);
+
+        glassesCounter.textContent = `${glassesCount} ${glassesCount > 1 ? 'verres' : 'verre'}`;
+        drunkPercentEl.textContent = `${rawPercent}%`;
+        drunkBarEl.style.width = `${barPercent}%`;
+
+        // Étape correspondante
+        let currentStage = STAGES[0];
+        for (const s of STAGES) {
+          if (rawPercent >= s.min) currentStage = s;
+        }
+        stageBadgeEl.textContent = currentStage.label;
+        stageBadgeEl.className = `px-2.5 py-0.5 rounded-full text-xs font-bold border ${currentStage.colorClass}`;
+        stageQuoteEl.textContent = currentStage.quote;
+
+        // Yeux en spirale à partir de 48%
+        dizzyOverlay.style.opacity = rawPercent >= 48 ? '1' : '0';
+
+        // Variables CSS progressives
+        const wobbleDeg = (intensity * 7.5).toFixed(2);
+        const tiltBase = (Math.sin(glassesCount * 1.1) * intensity * 5).toFixed(2);
+        const shakePx = (intensity * 10).toFixed(1);
+        const ghostPx = (intensity * 9).toFixed(1);
+        const slurTilt = (Math.cos(glassesCount * 0.9) * intensity * 9).toFixed(1);
+        const slurSkew = (Math.sin(glassesCount * 0.7) * intensity * 12).toFixed(1);
+        const speed = Math.max(1.1, 3.6 - intensity * 2.1).toFixed(2);
+
+        document.documentElement.style.setProperty('--wobble', `${wobbleDeg}deg`);
+        document.documentElement.style.setProperty('--tilt-base', `${tiltBase}deg`);
+        document.documentElement.style.setProperty('--shake', `${shakePx}px`);
+        document.documentElement.style.setProperty('--ghost', `${ghostPx}px`);
+        document.documentElement.style.setProperty('--slur-tilt', `${slurTilt}deg`);
+        document.documentElement.style.setProperty('--slur-skew', `${slurSkew}deg`);
+        document.documentElement.style.setProperty('--wobble-speed', `${speed}s`);
+        document.documentElement.style.setProperty('--pulse', (intensity * 0.03).toFixed(3));
+
+        if (glassesCount > 0) {
+          stage.classList.add('drunk-animated');
+        } else {
+          stage.classList.remove('drunk-animated');
+        }
+      }
+
+      // --- RESET / DÉGRISER ---
+      function resetParty() {
+        glassesCount = 0;
+        glassesLayer.innerHTML = '';
+        updateDrunkState();
+      }
+
+      // --- ÉVÉNEMENTS ---
+      posterCard.addEventListener('click', (e) => {
+        addGlass(e.clientX, e.clientY);
+      });
+
+      posterCard.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          const rect = posterCard.getBoundingClientRect();
+          addGlass(rect.left + rect.width / 2, rect.top + rect.height / 2);
+        }
+      });
+
+      btnTchin.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const rect = btnTchin.getBoundingClientRect();
+        addGlass(rect.left + rect.width / 2, rect.top);
+      });
+
+      btnReset.addEventListener('click', (e) => {
+        e.stopPropagation();
+        resetParty();
+      });
+
+      // --- CANVAS FEUX D'ARTIFICE & CONFETTIS ---
+      const canvas = document.getElementById('fx-canvas');
+      const ctx = canvas.getContext('2d');
+      let particles = [];
+
+      function resizeCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      const palette = ['#e62e25', '#f7f4dc', '#f5c451', '#38bdf8', '#fb7185'];
+
+      function burstConfetti(x, y, count = 28) {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 1.5 + Math.random() * 5.5;
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 1.5,
+            size: 3 + Math.random() * 5,
+            color: palette[Math.floor(Math.random() * palette.length)],
+            alpha: 1,
+            decay: 0.015 + Math.random() * 0.02,
+            gravity: 0.08
+          });
+        }
+      }
+
+      // Feux d'artifice périodiques en arrière-plan
+      setInterval(() => {
+        if (particles.length < 220) {
+          burstConfetti(
+            canvas.width * (0.15 + Math.random() * 0.7),
+            canvas.height * (0.12 + Math.random() * 0.35),
+            24
+          );
+        }
+      }, 1900);
+
+      function loopFX() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += p.gravity;
+          p.alpha -= p.decay;
+
+          if (p.alpha <= 0) {
+            particles.splice(i, 1);
+            continue;
+          }
+
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.alpha);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size * 0.55, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        requestAnimationFrame(loopFX);
+      }
+
+      loopFX();
+      updateDrunkState();
+    })();
+  </script>
+</body>
+</html>
